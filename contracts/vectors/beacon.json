@@ -1,21 +1,18 @@
 {
   "name": "beacon",
-  "description": "Canonical base-node v1 beacon with a 3-entry slot map (PACKET_FORMAT.md section 4). MUST be reconciled with boat-node's authoritative layout before live interop.",
-  "hex": "010132390014000068e5cf8b0100000700032a00000700016300021a74",
-  "length": 29,
-  "crc": "0x741A",
+  "description": "Canonical beacon v2 (PACKET_FORMAT.md section 4). Byte-identical to boat-node test_beacon sampleBeacon() — this is the authoritative layout mirrored from boat-node.",
+  "hex": "0200a6bbaf970100003201030700000c0005630031318b",
+  "length": 23,
+  "crc": "0x8B31",
   "fields": {
-    "version": 1,
+    "version": 2,
     "flags": 1,
     "slot_count": 50,
-    "toa_ms": 57,
-    "guard_ms": 20,
-    "frame_epoch_ms": 1700000000000,
-    "seq": 7,
+    "frame_epoch_ms": 1751000000000,
     "slot_map": [
-      { "node_id": 42, "slot": 0 },
-      { "node_id": 7, "slot": 1 },
-      { "node_id": 99, "slot": 2 }
+      { "node_id": 7, "slot": 0 },
+      { "node_id": 12, "slot": 5 },
+      { "node_id": 99, "slot": 49 }
     ]
   }
 }

@@ -1,0 +1,33 @@
+[Unit]
+Description=Sail Race Tracker base-node gateway (committee-boat Pi)
+Documentation=https://github.com/jackharker000/base-node
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as a non-root user that is a member of the 'dialout' group (serial access).
+User=pi
+Group=pi
+SupplementaryGroups=dialout
+WorkingDirectory=/home/pi/base-node/gateway
+# Secrets and config live here, NOT in the repo. See .env.example / docs/pi-setup.md.
+EnvironmentFile=/etc/base-node/gateway.env
+ExecStart=/usr/bin/node dist/index.js
+
+# Auto-restart on crash.
+Restart=always
+RestartSec=3
+
+# Clean shutdown: SIGTERM triggers a final queue flush (index.ts), then exit. Give it time.
+KillSignal=SIGTERM
+TimeoutStopSec=25
+
+# Light hardening (the service only needs its working dir, the serial device, and outbound net).
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/home/pi/base-node/gateway/data
+
+[Install]
+WantedBy=multi-user.target

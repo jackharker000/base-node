@@ -92,16 +92,13 @@ static void test_uplink_rejects_wrong_length() {
 // ---------------------------------------------------------------------------
 static void buildBeaconFromVector(Beacon& b) {
   b.version = CV_BEACON_VERSION;
-  b.flags = CV_BEACON_FLAGS;
-  b.slotCount = CV_BEACON_SLOT_COUNT;
-  b.toaMs = CV_BEACON_TOA_MS;
-  b.guardMs = CV_BEACON_GUARD_MS;
   b.frameEpochMs = (uint64_t)CV_BEACON_FRAME_EPOCH_MS;
-  b.seq = CV_BEACON_SEQ;
-  b.slotMapCount = (uint8_t)CV_BEACON_SLOT_MAP_COUNT;
+  b.slotCount = CV_BEACON_SLOT_COUNT;
+  b.flags = CV_BEACON_FLAGS;
+  b.assignCount = (uint8_t)CV_BEACON_SLOT_MAP_COUNT;
   for (size_t i = 0; i < CV_BEACON_SLOT_MAP_COUNT; ++i) {
-    b.slotMap[i].nodeId = CV_BEACON_SLOT_MAP_NODE_IDS[i];
-    b.slotMap[i].slot = CV_BEACON_SLOT_MAP_SLOTS[i];
+    b.assignments[i].nodeId = CV_BEACON_SLOT_MAP_NODE_IDS[i];
+    b.assignments[i].slot = CV_BEACON_SLOT_MAP_SLOTS[i];
   }
 }
 
@@ -120,15 +117,18 @@ static void test_beacon_decode_roundtrip() {
   TEST_ASSERT_EQUAL_INT(CV_BEACON_VERSION, d.version);
   TEST_ASSERT_TRUE(beaconArmed(d));
   TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_COUNT, d.slotCount);
-  TEST_ASSERT_EQUAL_INT(CV_BEACON_TOA_MS, d.toaMs);
-  TEST_ASSERT_EQUAL_INT(CV_BEACON_GUARD_MS, d.guardMs);
   TEST_ASSERT_TRUE(d.frameEpochMs == (uint64_t)CV_BEACON_FRAME_EPOCH_MS);
-  TEST_ASSERT_EQUAL_INT(CV_BEACON_SEQ, d.seq);
-  TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_MAP_COUNT, d.slotMapCount);
+  TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_MAP_COUNT, d.assignCount);
   for (size_t i = 0; i < CV_BEACON_SLOT_MAP_COUNT; ++i) {
-    TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_MAP_NODE_IDS[i], d.slotMap[i].nodeId);
-    TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_MAP_SLOTS[i], d.slotMap[i].slot);
+    TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_MAP_NODE_IDS[i], d.assignments[i].nodeId);
+    TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_MAP_SLOTS[i], d.assignments[i].slot);
   }
+  // A boat decoder must find a node's slot in the authoritative table.
+  uint8_t slot = 255;
+  TEST_ASSERT_TRUE(beaconSlotForNode(d, (uint16_t)CV_BEACON_SLOT_MAP_NODE_IDS[1], slot));
+  TEST_ASSERT_EQUAL_INT(CV_BEACON_SLOT_MAP_SLOTS[1], slot);
+  // A node absent from the table has no slot.
+  TEST_ASSERT_FALSE(beaconSlotForNode(d, 1234, slot));
 }
 
 static void test_beacon_rejects_bad_crc() {
@@ -142,19 +142,16 @@ static void test_beacon_rejects_bad_crc() {
 static void test_beacon_empty_slotmap_roundtrip() {
   Beacon b{};
   b.version = BEACON_VERSION;
-  b.flags = 0;  // disarmed
+  b.frameEpochMs = 1751000000000ULL;
   b.slotCount = 50;
-  b.toaMs = 57;
-  b.guardMs = 20;
-  b.frameEpochMs = 1700000000000ULL;
-  b.seq = 1;
-  b.slotMapCount = 0;
+  b.flags = 0;  // disarmed
+  b.assignCount = 0;
   uint8_t out[64];
   const size_t n = encodeBeacon(b, out, sizeof(out));
-  TEST_ASSERT_EQUAL_UINT(20, n);  // 18 header + 0 map + 2 crc
+  TEST_ASSERT_EQUAL_UINT(BEACON_MIN_SIZE, n);  // 14 = 12 header + 0 entries + 2 crc
   Beacon d{};
   TEST_ASSERT_TRUE(decodeBeacon(out, n, d));
-  TEST_ASSERT_EQUAL_INT(0, d.slotMapCount);
+  TEST_ASSERT_EQUAL_INT(0, d.assignCount);
   TEST_ASSERT_FALSE(beaconArmed(d));
 }
 
@@ -325,8 +322,8 @@ static void test_slotmap_folds_into_beacon() {
   Beacon b{};
   buildBeaconFromVector(b);  // same 3 entries as the slot-map vector
   for (uint8_t i = 0; i < count; ++i) {
-    TEST_ASSERT_EQUAL_INT(b.slotMap[i].nodeId, entries[i].nodeId);
-    TEST_ASSERT_EQUAL_INT(b.slotMap[i].slot, entries[i].slot);
+    TEST_ASSERT_EQUAL_INT(b.assignments[i].nodeId, entries[i].nodeId);
+    TEST_ASSERT_EQUAL_INT(b.assignments[i].slot, entries[i].slot);
   }
 }
 

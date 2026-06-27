@@ -6,23 +6,20 @@
 namespace srt {
 
 size_t encodeBeacon(const Beacon& in, uint8_t* out, size_t cap) {
-  if (in.slotMapCount > BEACON_MAX_SLOTS) return 0;
-  const size_t total = beaconEncodedSize(in.slotMapCount);
+  if (in.assignCount > BEACON_MAX_SLOTS) return 0;
+  const size_t total = beaconEncodedSize(in.assignCount);
   if (cap < total) return 0;
 
   out[0] = in.version;
-  out[1] = in.flags;
-  out[2] = in.slotCount;
-  putU16(out + 3, in.toaMs);
-  putU16(out + 5, in.guardMs);
-  putU64(out + 7, in.frameEpochMs);
-  putU16(out + 15, in.seq);
-  out[17] = in.slotMapCount;
+  putU64(out + 1, in.frameEpochMs);
+  out[9] = in.slotCount;
+  out[10] = in.flags;
+  out[11] = in.assignCount;
 
   size_t off = BEACON_HEADER_SIZE;
-  for (uint8_t i = 0; i < in.slotMapCount; ++i) {
-    putU16(out + off, in.slotMap[i].nodeId);
-    out[off + 2] = in.slotMap[i].slot;
+  for (uint8_t i = 0; i < in.assignCount; ++i) {
+    putU16(out + off, in.assignments[i].nodeId);
+    out[off + 2] = in.assignments[i].slot;
     off += BEACON_ENTRY_SIZE;
   }
 
@@ -32,12 +29,12 @@ size_t encodeBeacon(const Beacon& in, uint8_t* out, size_t cap) {
 }
 
 bool decodeBeacon(const uint8_t* buf, size_t len, Beacon& out) {
-  if (len < BEACON_HEADER_SIZE + BEACON_CRC_SIZE) return false;
+  if (len < BEACON_MIN_SIZE) return false;
 
-  const uint8_t slotMapCount = buf[17];
-  if (slotMapCount > BEACON_MAX_SLOTS) return false;
+  const uint8_t assignCount = buf[11];
+  if (assignCount > BEACON_MAX_SLOTS) return false;
 
-  const size_t expected = beaconEncodedSize(slotMapCount);
+  const size_t expected = beaconEncodedSize(assignCount);
   if (len != expected) return false;
 
   const size_t crcOff = expected - BEACON_CRC_SIZE;
@@ -46,21 +43,28 @@ bool decodeBeacon(const uint8_t* buf, size_t len, Beacon& out) {
   if (want != got) return false;
 
   out.version      = buf[0];
-  out.flags        = buf[1];
-  out.slotCount    = buf[2];
-  out.toaMs        = getU16(buf + 3);
-  out.guardMs      = getU16(buf + 5);
-  out.frameEpochMs = getU64(buf + 7);
-  out.seq          = getU16(buf + 15);
-  out.slotMapCount = slotMapCount;
+  out.frameEpochMs = getU64(buf + 1);
+  out.slotCount    = buf[9];
+  out.flags        = buf[10];
+  out.assignCount  = assignCount;
 
   size_t off = BEACON_HEADER_SIZE;
-  for (uint8_t i = 0; i < slotMapCount; ++i) {
-    out.slotMap[i].nodeId = getU16(buf + off);
-    out.slotMap[i].slot = buf[off + 2];
+  for (uint8_t i = 0; i < assignCount; ++i) {
+    out.assignments[i].nodeId = getU16(buf + off);
+    out.assignments[i].slot = buf[off + 2];
     off += BEACON_ENTRY_SIZE;
   }
   return true;
+}
+
+bool beaconSlotForNode(const Beacon& b, uint16_t nodeId, uint8_t& outSlot) {
+  for (uint8_t i = 0; i < b.assignCount && i < BEACON_MAX_SLOTS; ++i) {
+    if (b.assignments[i].nodeId == nodeId) {
+      outSlot = b.assignments[i].slot;
+      return true;
+    }
+  }
+  return false;
 }
 
 }  // namespace srt

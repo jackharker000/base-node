@@ -98,10 +98,10 @@ integer `925`. The Pi divides by 100.
 
 Known-good vector: [`vectors/serial_uplink.json`](vectors/serial_uplink.json) —
 ```
-a5012600012a00e803e02209ea68c32a6803023930930f00f15365fa0001a5ff9d03fa68e5cf8b010000d51a
+a5012600013412cdab803323e7f80a3c6814025046930fc0235e68ee0203a5ff9d03eea8bbaf97010000c23d
 ```
 carrying the same boat fields as the uplink vector plus `rssi_dbm=-91`, `snr_cdb=925`
-(9.25 dB), `rx_time_ms=1700000000250`.
+(9.25 dB), `rx_time_ms=1751000000750`.
 
 ### `0x02 HEALTH` (ESP32 → Pi) — 40-byte payload
 
@@ -162,7 +162,7 @@ Vector: [`vectors/serial_set_armed.json`](vectors/serial_set_armed.json) → `a5
 |----:|------------------|------|------:|--------------------|
 |   0 | `frame_epoch_ms` | u64  |     8 | UTC ms             |
 
-Vector: `a58208000068e5cf8b01000085fd` (epoch = 1700000000000).
+Vector: `a582080000a6bbaf970100006604` (epoch = 1751000000000).
 
 ### `0x83 SET_SLOTMAP` (Pi → ESP32) — variable
 
@@ -172,9 +172,9 @@ Vector: `a58208000068e5cf8b01000085fd` (epoch = 1700000000000).
 |   1 | entries | —    |  3·N  | each: `node_id` u16, `slot` u8     |
 
 Vector: [`vectors/serial_set_slotmap.json`](vectors/serial_set_slotmap.json) →
-`a5830a00032a00000700016300026cea` (`[{42→0},{7→1},{99→2}]`). The entry layout matches
-the beacon slot map in `PACKET_FORMAT.md` so the ESP32 can fold a `SET_SLOTMAP` straight
-into its beacon.
+`a5830a00030700000c0005630031c01c` (`[{7→0},{12→5},{99→49}]`). The entry layout matches
+the beacon v2 assignment table in `PACKET_FORMAT.md` so the ESP32 can fold a `SET_SLOTMAP`
+straight into its beacon.
 
 ### `0x84 SET_TIMING` (Pi → ESP32) — 5-byte payload
 

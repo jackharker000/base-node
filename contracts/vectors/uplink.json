@@ -1,20 +1,20 @@
 {
   "name": "uplink",
-  "description": "Canonical 28-byte boat->base uplink packet (PACKET_FORMAT.md section 3).",
-  "hex": "012a00e803e02209ea68c32a6803023930930f00f15365fa0001be88",
+  "description": "Canonical 28-byte boat->base uplink packet (PACKET_FORMAT.md section 3). Byte-identical to boat-node test_packet samplePacket().",
+  "hex": "013412cdab803323e7f80a3c6814025046930fc0235e68ee02030ee0",
   "length": 28,
-  "crc": "0x88BE",
+  "crc": "0xE00E",
   "fields": {
     "version": 1,
-    "node_id": 42,
-    "sequence": 1000,
-    "latitude_e7": -368500000,
-    "longitude_e7": 1747633000,
-    "speed_cms": 515,
-    "course_cdeg": 12345,
+    "node_id": 4660,
+    "sequence": 43981,
+    "latitude_e7": -417123456,
+    "longitude_e7": 1748765432,
+    "speed_cms": 532,
+    "course_cdeg": 18000,
     "battery_mv": 3987,
-    "gps_time": 1700000000,
-    "subsec_ms": 250,
-    "flags": 1
+    "gps_time": 1751000000,
+    "subsec_ms": 750,
+    "flags": 3
   }
 }

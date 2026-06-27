@@ -9,6 +9,6 @@
   "check": "0x29B1",
   "vectors": [
     { "input": "ascii:123456789", "crc": "0x29B1" },
-    { "input": "hex:012a00e803e02209ea68c32a6803023930930f00f15365fa0001", "crc": "0x88BE" }
+    { "input": "hex:013412cdab803323e7f80a3c6814025046930fc0235e68ee0203", "crc": "0xE00E" }
   ]
 }

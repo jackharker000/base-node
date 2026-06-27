@@ -6,11 +6,12 @@ and produces these bytes) and `gateway/` (which re-checks them) are tested again
 **committed byte vectors** in [`vectors/`](vectors/). A change here that breaks either
 side fails CI.
 
-> ⚠️ **The uplink format must match the `boat-node` repository EXACTLY.** A mismatch
-> fails *silently* — packets simply CRC-fail or decode to garbage with no error. The
-> 28-byte uplink below is fully specified and fixed. The **beacon is a base-node v1**
-> (see the warning in §3) and must be reconciled with `boat-node`'s authoritative
-> layout before live interop.
+> ⚠️ **The uplink and beacon formats must match the `boat-node` repository EXACTLY.** A
+> mismatch fails *silently* — packets simply CRC-fail or decode to garbage with no error.
+> Both the **28-byte uplink (v1)** and the **beacon (v2)** below are mirrored from
+> `boat-node`'s authoritative `PACKET_FORMAT.md`, and the committed vectors in
+> [`vectors/`](vectors/) are **byte-identical to boat-node's own sample frames**
+> (`test_packet.cpp` / `test_beacon.cpp`). See `CHANGES.md`.
 
 ## 1. Radio parameters
 
@@ -93,63 +94,66 @@ whose length ≠ 28 or whose CRC does not verify.
 
 ### Known-good vector
 
-See [`vectors/uplink.json`](vectors/uplink.json). The canonical 28-byte packet is:
+See [`vectors/uplink.json`](vectors/uplink.json). The canonical 28-byte packet (boat-node's
+`samplePacket()`) is:
 
 ```
-012a00e803e02209ea68c32a6803023930930f00f15365fa0001be88
+013412cdab803323e7f80a3c6814025046930fc0235e68ee02030ee0
 ```
 
-which decodes to: `version=1, node_id=42, sequence=1000, latitude_e7=-368500000,
-longitude_e7=1747633000, speed_cms=515, course_cdeg=12345, battery_mv=3987,
-gps_time=1700000000, subsec_ms=250, flags=0x01`, with `crc=0x88BE`.
+which decodes to: `version=1, node_id=4660 (0x1234), sequence=43981 (0xABCD),
+latitude_e7=-417123456, longitude_e7=1748765432, speed_cms=532, course_cdeg=18000,
+battery_mv=3987, gps_time=1751000000, subsec_ms=750, flags=0x03`, with `crc=0xE00E`.
 
 Both halves MUST: decode this buffer to those fields; re-encode those fields to these
 exact bytes; reject the same buffer with any single byte flipped; and reject a 27- or
 29-byte buffer.
 
-## 4. Beacon packet (base ESP32 → boats) — base-node **v1**
+## 4. Beacon packet (base ESP32 → boats) — **version 2**
 
-> 🚧 **base-node v1 — MUST be reconciled with `boat-node`.** The authoritative beacon
-> layout is defined by the `boat-node` repository. That repository was **not visible**
-> when this contract was written, so the layout below is a clearly-versioned v1
-> implementing the fields the system design requires. **Do not assume live fleet
-> interop until this is byte-compared against `boat-node`'s `PACKET_FORMAT.md` and any
-> differences reconciled.** This is tracked in `CHANGES.md`. A wrong beacon means the
-> fleet never syncs, so it is flagged loudly rather than silently guessed.
+> ✅ **Mirrored from `boat-node`.** This is boat-node's authoritative beacon v2 layout
+> (`include/beacon.h`, `src/beacon.cpp`), the **runtime authority** for frame timing and
+> slot assignment. The base firmware MUST produce exactly these bytes — a mismatch is a
+> silent failure (the fleet never syncs). The committed
+> [`vectors/beacon.json`](vectors/beacon.json) is byte-identical to boat-node's
+> `test_beacon.cpp` `sampleBeacon()`.
 
-The beacon is broadcast **every frame**. It carries the common frame start time, the
-slot count, the armed flag, the timing parameters needed to *derive* slot length, and
-the **slot-assignment map** so boats learn their slot over the air.
+The beacon is broadcast periodically (default every ~2 s). It re-anchors every node's
+frame epoch to a common race reference, arms/disarms transmission, and assigns each node
+its TDMA slot via an authoritative `node_id → slot` table.
 
-| Off | Field            | Type | Bytes | Notes                                                |
-|----:|------------------|------|------:|------------------------------------------------------|
-|   0 | `version`        | u8   |     1 | beacon version, currently `1`                        |
-|   1 | `flags`          | u8   |     1 | bit0 **armed** (boats may transmit)                  |
-|   2 | `slot_count`     | u8   |     1 | number of slots in the frame                         |
-|   3 | `toa_ms`         | u16  |     2 | time-on-air used to derive slot length               |
-|   5 | `guard_ms`       | u16  |     2 | guard interval each side of a slot                   |
-|   7 | `frame_epoch_ms` | u64  |     8 | UTC milliseconds of this frame's start               |
-|  15 | `seq`            | u16  |     2 | beacon/frame counter, wraps at 65535                 |
-|  17 | `slot_map_count` | u8   |     1 | number of slot-assignment entries that follow (N)    |
-|  18 | `slot_map[N]`    | —    |  3·N  | each entry: `node_id` u16, `slot` u8                 |
-| 18+3N | `crc`          | u16  |     2 | CRC-16/CCITT-FALSE over all preceding bytes, LE      |
+| Off    | Field            | Type | Bytes | Notes                                            |
+|-------:|------------------|------|------:|--------------------------------------------------|
+|   0    | `version`        | u8   |     1 | beacon version, currently **`2`**                |
+|   1    | `frame_epoch_ms` | u64  |     8 | common UTC-ms reference for frame alignment      |
+|   9    | `slot_count`     | u8   |     1 | slots per frame                                  |
+|  10    | `flags`          | u8   |     1 | bit0 **armed**                                   |
+|  11    | `assign_count`   | u8   |     1 | number of slot-assignment entries (N, 0..64)     |
+|  12    | `assignments[N]` | —    |  3·N  | each entry: `node_id` u16 (LE), `slot` u8        |
+| 12+3N  | `crc`            | u16  |     2 | CRC-16/CCITT-FALSE over bytes `0 .. 12+3N-1`, LE |
 
-Total length = `20 + 3·N` bytes.
+Total length = `14 + 3·N` bytes (14 for an empty table, 206 for a full 64-entry table).
 
 ### Flags
 
-| Bit | Mask   | Meaning                        |
-|----:|--------|--------------------------------|
-| 0   | `0x01` | armed — boats may transmit     |
+| Bit | Mask   | Meaning                                       |
+|----:|--------|-----------------------------------------------|
+| 0   | `0x01` | armed — assigned nodes may transmit           |
 
-### Disambiguation from uplinks
+### Slot assignment is authoritative (the table is the single source of slot truth)
 
-A boat distinguishes a beacon from another boat's uplink by **length + CRC**: an uplink
-is always exactly 28 bytes, a beacon is `20 + 3·N` and CRC-checks against this layout.
-(When reconciling with `boat-node`, confirm its discriminator — it may instead use a
-dedicated type byte. Mirror whatever `boat-node` does.)
+- A node finds its own `node_id` in the table and adopts the paired `slot` as its TDMA
+  slot index at runtime.
+- A node **absent** from the table has **no assigned slot** and **must not transmit** —
+  it never guesses a slot. This is how the organiser prevents slot collisions.
+- The table is capped at **64 entries** (`kBeaconMaxAssignments`). `decodeBeacon()`
+  rejects a beacon whose length ≠ `14 + 3·assign_count`, whose `assign_count` > 64, or
+  whose CRC mismatches.
 
-### Slot timing is derived, never hardcoded
+### Slot timing is derived, never hardcoded — but **not** carried in the beacon
+
+The beacon carries `frame_epoch_ms` and `slot_count`, **not** `toa_ms`/`guard_ms`. Each
+node derives its slot length from its **own** configured time-on-air and guard:
 
 ```
 slot_duration_ms = toa_ms + 2 * guard_ms
@@ -159,28 +163,27 @@ slot_start_ms(slot) = frame_epoch_ms + slot * slot_duration_ms
 
 With `toa_ms = 57`, `guard_ms = 20`: `slot_duration_ms = 97`, and a 50-slot frame is
 `4850 ms`. In production set `toa_ms` to the measured airtime and slot/frame recompute.
-Carrying `toa_ms`/`guard_ms` in the beacon lets every boat derive identical slot timing
-without a hardcoded constant.
+On the base, `toa_ms`/`guard_ms` are set locally over serial (`SET_TIMING`, see
+`SERIAL_PROTOCOL.md`) — they configure the base's own clock, they are not broadcast.
 
 ### Known-good vector
 
-See [`vectors/beacon.json`](vectors/beacon.json). The canonical beacon (with a 3-entry
-slot map) is:
+See [`vectors/beacon.json`](vectors/beacon.json). The canonical beacon (boat-node's
+`sampleBeacon()`, a 3-entry table) is:
 
 ```
-010132390014000068e5cf8b0100000700032a00000700016300021a74
+0200a6bbaf970100003201030700000c0005630031318b
 ```
 
-which decodes to: `version=1, flags=0x01 (armed), slot_count=50, toa_ms=57,
-guard_ms=20, frame_epoch_ms=1700000000000, seq=7, slot_map=[{42→0},{7→1},{99→2}]`, with
-`crc=0x741A`.
+which decodes to: `version=2, frame_epoch_ms=1751000000000, slot_count=50,
+flags=0x01 (armed), assignments=[{7→0},{12→5},{99→49}]`, with `crc=0x8B31`.
 
 The firmware encodes this; a boat decoder MUST accept it (round-trip), and a single
 flipped byte MUST be rejected.
 
 ## 5. Capacity note
 
-A 50-entry slot map is `20 + 3·50 = 170` bytes, within the LoRa max payload (≈255 B at
-SF7) but with meaningfully more airtime than a 28-byte uplink. v1 sends the full map in
-one beacon for simplicity; production may page the map across frames. This is noted in
-`CHANGES.md`.
+A full 64-entry assignment table is `14 + 3·64 = 206` bytes (~330 ms airtime at
+SF7/BW125); a 50-boat fleet is ~164 bytes (~270 ms). The base sends the beacon
+infrequently (default ~2 s), so this downlink airtime is acceptable, and the whole table
+is sent in one beacon.

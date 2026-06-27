@@ -7,56 +7,53 @@
 // CRC-16/CCITT-FALSE check value (crc16("123456789")).
 inline constexpr uint16_t CV_CRC_CHECK = 0x29B1;
 
-// Canonical 28-byte boat->base uplink packet (PACKET_FORMAT.md section 3).
-inline constexpr uint8_t CV_UPLINK_BYTES[] = { 0x01, 0x2a, 0x00, 0xe8, 0x03, 0xe0, 0x22, 0x09, 0xea, 0x68, 0xc3, 0x2a, 0x68, 0x03, 0x02, 0x39, 0x30, 0x93, 0x0f, 0x00, 0xf1, 0x53, 0x65, 0xfa, 0x00, 0x01, 0xbe, 0x88 };
+// Canonical 28-byte boat->base uplink packet (PACKET_FORMAT.md section 3). Byte-identical to boat-node test_packet samplePacket().
+inline constexpr uint8_t CV_UPLINK_BYTES[] = { 0x01, 0x34, 0x12, 0xcd, 0xab, 0x80, 0x33, 0x23, 0xe7, 0xf8, 0x0a, 0x3c, 0x68, 0x14, 0x02, 0x50, 0x46, 0x93, 0x0f, 0xc0, 0x23, 0x5e, 0x68, 0xee, 0x02, 0x03, 0x0e, 0xe0 };
 inline constexpr size_t  CV_UPLINK_LEN = 28u;
-inline constexpr uint16_t CV_UPLINK_CRC = 0x88BE;
+inline constexpr uint16_t CV_UPLINK_CRC = 0xE00E;
 inline constexpr int32_t CV_UPLINK_VERSION = 1;
-inline constexpr int32_t CV_UPLINK_NODE_ID = 42;
-inline constexpr int32_t CV_UPLINK_SEQUENCE = 1000;
-inline constexpr int32_t CV_UPLINK_LATITUDE_E7 = -368500000;
-inline constexpr int32_t CV_UPLINK_LONGITUDE_E7 = 1747633000;
-inline constexpr int32_t CV_UPLINK_SPEED_CMS = 515;
-inline constexpr int32_t CV_UPLINK_COURSE_CDEG = 12345;
+inline constexpr int32_t CV_UPLINK_NODE_ID = 4660;
+inline constexpr int32_t CV_UPLINK_SEQUENCE = 43981;
+inline constexpr int32_t CV_UPLINK_LATITUDE_E7 = -417123456;
+inline constexpr int32_t CV_UPLINK_LONGITUDE_E7 = 1748765432;
+inline constexpr int32_t CV_UPLINK_SPEED_CMS = 532;
+inline constexpr int32_t CV_UPLINK_COURSE_CDEG = 18000;
 inline constexpr int32_t CV_UPLINK_BATTERY_MV = 3987;
-inline constexpr int32_t CV_UPLINK_GPS_TIME = 1700000000;
-inline constexpr int32_t CV_UPLINK_SUBSEC_MS = 250;
-inline constexpr int32_t CV_UPLINK_FLAGS = 1;
+inline constexpr int32_t CV_UPLINK_GPS_TIME = 1751000000;
+inline constexpr int32_t CV_UPLINK_SUBSEC_MS = 750;
+inline constexpr int32_t CV_UPLINK_FLAGS = 3;
 
-// Canonical base-node v1 beacon with a 3-entry slot map (PACKET_FORMAT.md section 4). MUST be reconciled with boat-node's authoritative layout before live interop.
-inline constexpr uint8_t CV_BEACON_BYTES[] = { 0x01, 0x01, 0x32, 0x39, 0x00, 0x14, 0x00, 0x00, 0x68, 0xe5, 0xcf, 0x8b, 0x01, 0x00, 0x00, 0x07, 0x00, 0x03, 0x2a, 0x00, 0x00, 0x07, 0x00, 0x01, 0x63, 0x00, 0x02, 0x1a, 0x74 };
-inline constexpr size_t  CV_BEACON_LEN = 29u;
-inline constexpr uint16_t CV_BEACON_CRC = 0x741A;
-inline constexpr int32_t CV_BEACON_VERSION = 1;
+// Canonical beacon v2 (PACKET_FORMAT.md section 4). Byte-identical to boat-node test_beacon sampleBeacon() — this is the authoritative layout mirrored from boat-node.
+inline constexpr uint8_t CV_BEACON_BYTES[] = { 0x02, 0x00, 0xa6, 0xbb, 0xaf, 0x97, 0x01, 0x00, 0x00, 0x32, 0x01, 0x03, 0x07, 0x00, 0x00, 0x0c, 0x00, 0x05, 0x63, 0x00, 0x31, 0x31, 0x8b };
+inline constexpr size_t  CV_BEACON_LEN = 23u;
+inline constexpr uint16_t CV_BEACON_CRC = 0x8B31;
+inline constexpr int32_t CV_BEACON_VERSION = 2;
 inline constexpr int32_t CV_BEACON_FLAGS = 1;
 inline constexpr int32_t CV_BEACON_SLOT_COUNT = 50;
-inline constexpr int32_t CV_BEACON_TOA_MS = 57;
-inline constexpr int32_t CV_BEACON_GUARD_MS = 20;
-inline constexpr int64_t CV_BEACON_FRAME_EPOCH_MS = 1700000000000LL;
-inline constexpr int32_t CV_BEACON_SEQ = 7;
+inline constexpr int64_t CV_BEACON_FRAME_EPOCH_MS = 1751000000000LL;
 inline constexpr size_t   CV_BEACON_SLOT_MAP_COUNT = 3u;
-inline constexpr uint16_t CV_BEACON_SLOT_MAP_NODE_IDS[] = { 42u, 7u, 99u };
-inline constexpr uint8_t  CV_BEACON_SLOT_MAP_SLOTS[]    = { 0u, 1u, 2u };
+inline constexpr uint16_t CV_BEACON_SLOT_MAP_NODE_IDS[] = { 7u, 12u, 99u };
+inline constexpr uint8_t  CV_BEACON_SLOT_MAP_SLOTS[]    = { 0u, 5u, 49u };
 
 // Serial UPLINK frame (type 0x01) carrying the uplink vector plus radio metadata (SERIAL_PROTOCOL.md section 4).
-inline constexpr uint8_t CV_SERIAL_UPLINK_BYTES[] = { 0xa5, 0x01, 0x26, 0x00, 0x01, 0x2a, 0x00, 0xe8, 0x03, 0xe0, 0x22, 0x09, 0xea, 0x68, 0xc3, 0x2a, 0x68, 0x03, 0x02, 0x39, 0x30, 0x93, 0x0f, 0x00, 0xf1, 0x53, 0x65, 0xfa, 0x00, 0x01, 0xa5, 0xff, 0x9d, 0x03, 0xfa, 0x68, 0xe5, 0xcf, 0x8b, 0x01, 0x00, 0x00, 0xd5, 0x1a };
+inline constexpr uint8_t CV_SERIAL_UPLINK_BYTES[] = { 0xa5, 0x01, 0x26, 0x00, 0x01, 0x34, 0x12, 0xcd, 0xab, 0x80, 0x33, 0x23, 0xe7, 0xf8, 0x0a, 0x3c, 0x68, 0x14, 0x02, 0x50, 0x46, 0x93, 0x0f, 0xc0, 0x23, 0x5e, 0x68, 0xee, 0x02, 0x03, 0xa5, 0xff, 0x9d, 0x03, 0xee, 0xa8, 0xbb, 0xaf, 0x97, 0x01, 0x00, 0x00, 0xc2, 0x3d };
 inline constexpr size_t  CV_SERIAL_UPLINK_LEN = 44u;
 inline constexpr int32_t CV_SERIAL_UPLINK_FRAME_TYPE = 1;
 inline constexpr int32_t CV_SERIAL_UPLINK_PAYLOAD_LENGTH = 38;
 inline constexpr int32_t CV_SERIAL_UPLINK_VERSION = 1;
-inline constexpr int32_t CV_SERIAL_UPLINK_NODE_ID = 42;
-inline constexpr int32_t CV_SERIAL_UPLINK_SEQUENCE = 1000;
-inline constexpr int32_t CV_SERIAL_UPLINK_LATITUDE_E7 = -368500000;
-inline constexpr int32_t CV_SERIAL_UPLINK_LONGITUDE_E7 = 1747633000;
-inline constexpr int32_t CV_SERIAL_UPLINK_SPEED_CMS = 515;
-inline constexpr int32_t CV_SERIAL_UPLINK_COURSE_CDEG = 12345;
+inline constexpr int32_t CV_SERIAL_UPLINK_NODE_ID = 4660;
+inline constexpr int32_t CV_SERIAL_UPLINK_SEQUENCE = 43981;
+inline constexpr int32_t CV_SERIAL_UPLINK_LATITUDE_E7 = -417123456;
+inline constexpr int32_t CV_SERIAL_UPLINK_LONGITUDE_E7 = 1748765432;
+inline constexpr int32_t CV_SERIAL_UPLINK_SPEED_CMS = 532;
+inline constexpr int32_t CV_SERIAL_UPLINK_COURSE_CDEG = 18000;
 inline constexpr int32_t CV_SERIAL_UPLINK_BATTERY_MV = 3987;
-inline constexpr int32_t CV_SERIAL_UPLINK_GPS_TIME = 1700000000;
-inline constexpr int32_t CV_SERIAL_UPLINK_SUBSEC_MS = 250;
-inline constexpr int32_t CV_SERIAL_UPLINK_FLAGS = 1;
+inline constexpr int32_t CV_SERIAL_UPLINK_GPS_TIME = 1751000000;
+inline constexpr int32_t CV_SERIAL_UPLINK_SUBSEC_MS = 750;
+inline constexpr int32_t CV_SERIAL_UPLINK_FLAGS = 3;
 inline constexpr int32_t CV_SERIAL_UPLINK_RSSI_DBM = -91;
 inline constexpr int32_t CV_SERIAL_UPLINK_SNR_CDB = 925;
-inline constexpr int64_t CV_SERIAL_UPLINK_RX_TIME_MS = 1700000000250LL;
+inline constexpr int64_t CV_SERIAL_UPLINK_RX_TIME_MS = 1751000000750LL;
 
 // Pi->ESP32 SET_ARMED control frame (type 0x81), armed=1 (SERIAL_PROTOCOL.md section 4).
 inline constexpr uint8_t CV_SERIAL_SET_ARMED_BYTES[] = { 0xa5, 0x81, 0x01, 0x00, 0x01, 0x5d, 0x08 };
@@ -65,21 +62,21 @@ inline constexpr int32_t CV_SERIAL_SET_ARMED_FRAME_TYPE = 129;
 inline constexpr int32_t CV_SERIAL_SET_ARMED_PAYLOAD_LENGTH = 1;
 inline constexpr int32_t CV_SERIAL_SET_ARMED_ARMED = 1;
 
-// Pi->ESP32 SET_EPOCH control frame (type 0x82), frame_epoch_ms=1700000000000 (SERIAL_PROTOCOL.md section 4).
-inline constexpr uint8_t CV_SERIAL_SET_EPOCH_BYTES[] = { 0xa5, 0x82, 0x08, 0x00, 0x00, 0x68, 0xe5, 0xcf, 0x8b, 0x01, 0x00, 0x00, 0x85, 0xfd };
+// Pi->ESP32 SET_EPOCH control frame (type 0x82), frame_epoch_ms=1751000000000 (SERIAL_PROTOCOL.md section 4).
+inline constexpr uint8_t CV_SERIAL_SET_EPOCH_BYTES[] = { 0xa5, 0x82, 0x08, 0x00, 0x00, 0xa6, 0xbb, 0xaf, 0x97, 0x01, 0x00, 0x00, 0x66, 0x04 };
 inline constexpr size_t  CV_SERIAL_SET_EPOCH_LEN = 14u;
 inline constexpr int32_t CV_SERIAL_SET_EPOCH_FRAME_TYPE = 130;
 inline constexpr int32_t CV_SERIAL_SET_EPOCH_PAYLOAD_LENGTH = 8;
-inline constexpr int64_t CV_SERIAL_SET_EPOCH_FRAME_EPOCH_MS = 1700000000000LL;
+inline constexpr int64_t CV_SERIAL_SET_EPOCH_FRAME_EPOCH_MS = 1751000000000LL;
 
-// Pi->ESP32 SET_SLOTMAP control frame (type 0x83) with 3 entries (SERIAL_PROTOCOL.md section 4). Entry layout matches the beacon slot map.
-inline constexpr uint8_t CV_SERIAL_SET_SLOTMAP_BYTES[] = { 0xa5, 0x83, 0x0a, 0x00, 0x03, 0x2a, 0x00, 0x00, 0x07, 0x00, 0x01, 0x63, 0x00, 0x02, 0x6c, 0xea };
+// Pi->ESP32 SET_SLOTMAP control frame (type 0x83) with 3 entries (SERIAL_PROTOCOL.md section 4). Entry layout matches the beacon v2 assignment table, so it folds straight into the beacon.
+inline constexpr uint8_t CV_SERIAL_SET_SLOTMAP_BYTES[] = { 0xa5, 0x83, 0x0a, 0x00, 0x03, 0x07, 0x00, 0x00, 0x0c, 0x00, 0x05, 0x63, 0x00, 0x31, 0xc0, 0x1c };
 inline constexpr size_t  CV_SERIAL_SET_SLOTMAP_LEN = 16u;
 inline constexpr int32_t CV_SERIAL_SET_SLOTMAP_FRAME_TYPE = 131;
 inline constexpr int32_t CV_SERIAL_SET_SLOTMAP_PAYLOAD_LENGTH = 10;
 inline constexpr size_t   CV_SERIAL_SET_SLOTMAP_SLOT_MAP_COUNT = 3u;
-inline constexpr uint16_t CV_SERIAL_SET_SLOTMAP_SLOT_MAP_NODE_IDS[] = { 42u, 7u, 99u };
-inline constexpr uint8_t  CV_SERIAL_SET_SLOTMAP_SLOT_MAP_SLOTS[]    = { 0u, 1u, 2u };
+inline constexpr uint16_t CV_SERIAL_SET_SLOTMAP_SLOT_MAP_NODE_IDS[] = { 7u, 12u, 99u };
+inline constexpr uint8_t  CV_SERIAL_SET_SLOTMAP_SLOT_MAP_SLOTS[]    = { 0u, 5u, 49u };
 
 // Pi->ESP32 SET_TIMING control frame (type 0x84): slot_count=50, toa_ms=57, guard_ms=20 (SERIAL_PROTOCOL.md section 4).
 inline constexpr uint8_t CV_SERIAL_SET_TIMING_BYTES[] = { 0xa5, 0x84, 0x05, 0x00, 0x32, 0x39, 0x00, 0x14, 0x00, 0x31, 0xe2 };

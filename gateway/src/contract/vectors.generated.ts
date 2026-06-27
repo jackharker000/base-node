@@ -4,56 +4,53 @@
 /* eslint-disable */
 export const CV_CRC_CHECK = 0x29B1;
 
-// Canonical 28-byte boat->base uplink packet (PACKET_FORMAT.md section 3).
-export const CV_UPLINK_BYTES = Uint8Array.from([0x01, 0x2a, 0x00, 0xe8, 0x03, 0xe0, 0x22, 0x09, 0xea, 0x68, 0xc3, 0x2a, 0x68, 0x03, 0x02, 0x39, 0x30, 0x93, 0x0f, 0x00, 0xf1, 0x53, 0x65, 0xfa, 0x00, 0x01, 0xbe, 0x88]);
+// Canonical 28-byte boat->base uplink packet (PACKET_FORMAT.md section 3). Byte-identical to boat-node test_packet samplePacket().
+export const CV_UPLINK_BYTES = Uint8Array.from([0x01, 0x34, 0x12, 0xcd, 0xab, 0x80, 0x33, 0x23, 0xe7, 0xf8, 0x0a, 0x3c, 0x68, 0x14, 0x02, 0x50, 0x46, 0x93, 0x0f, 0xc0, 0x23, 0x5e, 0x68, 0xee, 0x02, 0x03, 0x0e, 0xe0]);
 export const CV_UPLINK_LEN = 28;
 export const CV_UPLINK_FIELDS = {
   version: 1,
-  node_id: 42,
-  sequence: 1000,
-  latitude_e7: -368500000,
-  longitude_e7: 1747633000,
-  speed_cms: 515,
-  course_cdeg: 12345,
+  node_id: 4660,
+  sequence: 43981,
+  latitude_e7: -417123456,
+  longitude_e7: 1748765432,
+  speed_cms: 532,
+  course_cdeg: 18000,
   battery_mv: 3987,
-  gps_time: 1700000000,
-  subsec_ms: 250,
-  flags: 1,
+  gps_time: 1751000000,
+  subsec_ms: 750,
+  flags: 3,
 } as const;
 
-// Canonical base-node v1 beacon with a 3-entry slot map (PACKET_FORMAT.md section 4). MUST be reconciled with boat-node's authoritative layout before live interop.
-export const CV_BEACON_BYTES = Uint8Array.from([0x01, 0x01, 0x32, 0x39, 0x00, 0x14, 0x00, 0x00, 0x68, 0xe5, 0xcf, 0x8b, 0x01, 0x00, 0x00, 0x07, 0x00, 0x03, 0x2a, 0x00, 0x00, 0x07, 0x00, 0x01, 0x63, 0x00, 0x02, 0x1a, 0x74]);
-export const CV_BEACON_LEN = 29;
+// Canonical beacon v2 (PACKET_FORMAT.md section 4). Byte-identical to boat-node test_beacon sampleBeacon() — this is the authoritative layout mirrored from boat-node.
+export const CV_BEACON_BYTES = Uint8Array.from([0x02, 0x00, 0xa6, 0xbb, 0xaf, 0x97, 0x01, 0x00, 0x00, 0x32, 0x01, 0x03, 0x07, 0x00, 0x00, 0x0c, 0x00, 0x05, 0x63, 0x00, 0x31, 0x31, 0x8b]);
+export const CV_BEACON_LEN = 23;
 export const CV_BEACON_FIELDS = {
-  version: 1,
+  version: 2,
   flags: 1,
   slot_count: 50,
-  toa_ms: 57,
-  guard_ms: 20,
-  frame_epoch_ms: 1700000000000,
-  seq: 7,
-  slot_map: [{ node_id: 42, slot: 0 }, { node_id: 7, slot: 1 }, { node_id: 99, slot: 2 }],
+  frame_epoch_ms: 1751000000000,
+  slot_map: [{ node_id: 7, slot: 0 }, { node_id: 12, slot: 5 }, { node_id: 99, slot: 49 }],
 } as const;
 
 // Serial UPLINK frame (type 0x01) carrying the uplink vector plus radio metadata (SERIAL_PROTOCOL.md section 4).
-export const CV_SERIAL_UPLINK_BYTES = Uint8Array.from([0xa5, 0x01, 0x26, 0x00, 0x01, 0x2a, 0x00, 0xe8, 0x03, 0xe0, 0x22, 0x09, 0xea, 0x68, 0xc3, 0x2a, 0x68, 0x03, 0x02, 0x39, 0x30, 0x93, 0x0f, 0x00, 0xf1, 0x53, 0x65, 0xfa, 0x00, 0x01, 0xa5, 0xff, 0x9d, 0x03, 0xfa, 0x68, 0xe5, 0xcf, 0x8b, 0x01, 0x00, 0x00, 0xd5, 0x1a]);
+export const CV_SERIAL_UPLINK_BYTES = Uint8Array.from([0xa5, 0x01, 0x26, 0x00, 0x01, 0x34, 0x12, 0xcd, 0xab, 0x80, 0x33, 0x23, 0xe7, 0xf8, 0x0a, 0x3c, 0x68, 0x14, 0x02, 0x50, 0x46, 0x93, 0x0f, 0xc0, 0x23, 0x5e, 0x68, 0xee, 0x02, 0x03, 0xa5, 0xff, 0x9d, 0x03, 0xee, 0xa8, 0xbb, 0xaf, 0x97, 0x01, 0x00, 0x00, 0xc2, 0x3d]);
 export const CV_SERIAL_UPLINK_LEN = 44;
 export const CV_SERIAL_UPLINK_FRAME_TYPE = 1;
 export const CV_SERIAL_UPLINK_FIELDS = {
   version: 1,
-  node_id: 42,
-  sequence: 1000,
-  latitude_e7: -368500000,
-  longitude_e7: 1747633000,
-  speed_cms: 515,
-  course_cdeg: 12345,
+  node_id: 4660,
+  sequence: 43981,
+  latitude_e7: -417123456,
+  longitude_e7: 1748765432,
+  speed_cms: 532,
+  course_cdeg: 18000,
   battery_mv: 3987,
-  gps_time: 1700000000,
-  subsec_ms: 250,
-  flags: 1,
+  gps_time: 1751000000,
+  subsec_ms: 750,
+  flags: 3,
   rssi_dbm: -91,
   snr_cdb: 925,
-  rx_time_ms: 1700000000250,
+  rx_time_ms: 1751000000750,
 } as const;
 
 // Pi->ESP32 SET_ARMED control frame (type 0x81), armed=1 (SERIAL_PROTOCOL.md section 4).
@@ -64,20 +61,20 @@ export const CV_SERIAL_SET_ARMED_FIELDS = {
   armed: 1,
 } as const;
 
-// Pi->ESP32 SET_EPOCH control frame (type 0x82), frame_epoch_ms=1700000000000 (SERIAL_PROTOCOL.md section 4).
-export const CV_SERIAL_SET_EPOCH_BYTES = Uint8Array.from([0xa5, 0x82, 0x08, 0x00, 0x00, 0x68, 0xe5, 0xcf, 0x8b, 0x01, 0x00, 0x00, 0x85, 0xfd]);
+// Pi->ESP32 SET_EPOCH control frame (type 0x82), frame_epoch_ms=1751000000000 (SERIAL_PROTOCOL.md section 4).
+export const CV_SERIAL_SET_EPOCH_BYTES = Uint8Array.from([0xa5, 0x82, 0x08, 0x00, 0x00, 0xa6, 0xbb, 0xaf, 0x97, 0x01, 0x00, 0x00, 0x66, 0x04]);
 export const CV_SERIAL_SET_EPOCH_LEN = 14;
 export const CV_SERIAL_SET_EPOCH_FRAME_TYPE = 130;
 export const CV_SERIAL_SET_EPOCH_FIELDS = {
-  frame_epoch_ms: 1700000000000,
+  frame_epoch_ms: 1751000000000,
 } as const;
 
-// Pi->ESP32 SET_SLOTMAP control frame (type 0x83) with 3 entries (SERIAL_PROTOCOL.md section 4). Entry layout matches the beacon slot map.
-export const CV_SERIAL_SET_SLOTMAP_BYTES = Uint8Array.from([0xa5, 0x83, 0x0a, 0x00, 0x03, 0x2a, 0x00, 0x00, 0x07, 0x00, 0x01, 0x63, 0x00, 0x02, 0x6c, 0xea]);
+// Pi->ESP32 SET_SLOTMAP control frame (type 0x83) with 3 entries (SERIAL_PROTOCOL.md section 4). Entry layout matches the beacon v2 assignment table, so it folds straight into the beacon.
+export const CV_SERIAL_SET_SLOTMAP_BYTES = Uint8Array.from([0xa5, 0x83, 0x0a, 0x00, 0x03, 0x07, 0x00, 0x00, 0x0c, 0x00, 0x05, 0x63, 0x00, 0x31, 0xc0, 0x1c]);
 export const CV_SERIAL_SET_SLOTMAP_LEN = 16;
 export const CV_SERIAL_SET_SLOTMAP_FRAME_TYPE = 131;
 export const CV_SERIAL_SET_SLOTMAP_FIELDS = {
-  slot_map: [{ node_id: 42, slot: 0 }, { node_id: 7, slot: 1 }, { node_id: 99, slot: 2 }],
+  slot_map: [{ node_id: 7, slot: 0 }, { node_id: 12, slot: 5 }, { node_id: 99, slot: 49 }],
 } as const;
 
 // Pi->ESP32 SET_TIMING control frame (type 0x84): slot_count=50, toa_ms=57, guard_ms=20 (SERIAL_PROTOCOL.md section 4).

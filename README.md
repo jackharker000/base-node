@@ -59,10 +59,9 @@ tools/       contract codegen: vectors -> C header + TS module, with CI drift ch
 - **Uplink (boat → ESP32):** fixed **28 bytes, little-endian**, trailing
   **CRC-16/CCITT-FALSE** (poly `0x1021`, init `0xFFFF`). See
   [`contracts/PACKET_FORMAT.md`](contracts/PACKET_FORMAT.md).
-- **Beacon (ESP32 → boats):** TDMA frame timing + slot-assignment map. Implemented here
-  as a clearly-versioned **v1** that **must be reconciled with the `boat-node` repo's
-  authoritative layout** before live interop — see `CHANGES.md` and the warning in
-  `PACKET_FORMAT.md`.
+- **Beacon (ESP32 → boats):** TDMA frame timing + slot-assignment table, **version 2**,
+  mirrored from `boat-node`'s authoritative `include/beacon.h`. The committed beacon
+  vector is byte-identical to boat-node's own `test_beacon.cpp` sample — see `CHANGES.md`.
 - **Serial (ESP32 ↔ Pi):** length-prefixed binary frames
   `[A5][type][len u16][payload][crc16]`. We own this contract; see
   [`contracts/SERIAL_PROTOCOL.md`](contracts/SERIAL_PROTOCOL.md).

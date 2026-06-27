@@ -49,7 +49,6 @@ static Beacon beacon;
 static SlotTiming timing{cfg::DEFAULT_TOA_MS, cfg::DEFAULT_GUARD_MS, cfg::DEFAULT_SLOT_COUNT};
 static uint64_t anchorEpochMs = 0;
 static uint64_t nextBeaconMs = 0;
-static uint16_t beaconSeq = 0;
 
 // Counters for health.
 static uint32_t packetsRxTotal = 0;
@@ -93,9 +92,10 @@ static void applyTiming(uint8_t slotCount, uint16_t toaMs, uint16_t guardMs) {
   timing.slotCount = slotCount;
   timing.toaMs = toaMs;
   timing.guardMs = guardMs;
+  // toa/guard are the base's OWN slot-timing config; they are NOT carried in the v2
+  // beacon (each node derives slot length from its own toa/guard). Only slot_count and
+  // the epoch are broadcast.
   beacon.slotCount = slotCount;
-  beacon.toaMs = toaMs;
-  beacon.guardMs = guardMs;
 }
 
 static void sendAck(uint8_t refType, uint8_t code) {
@@ -136,8 +136,8 @@ static void handleControlFrame(uint8_t type, const uint8_t* payload, size_t len)
     }
     case ST_SET_SLOTMAP: {
       uint8_t count;
-      if (parseSetSlotMap(payload, len, beacon.slotMap, BEACON_MAX_SLOTS, count))
-        beacon.slotMapCount = count;
+      if (parseSetSlotMap(payload, len, beacon.assignments, BEACON_MAX_SLOTS, count))
+        beacon.assignCount = count;
       else
         code = 1;
       break;
@@ -189,7 +189,6 @@ static void handleLoraRx() {
 
 static void transmitBeacon() {
   beacon.version = BEACON_VERSION;
-  beacon.seq = beaconSeq++;
   beacon.frameEpochMs = nextBeaconMs;  // this beacon announces the upcoming frame
 
   uint8_t buf[BEACON_HEADER_SIZE + BEACON_ENTRY_SIZE * BEACON_MAX_SLOTS + BEACON_CRC_SIZE];
@@ -259,7 +258,7 @@ void setup() {
   beacon.version = BEACON_VERSION;
   beacon.flags = 0;  // start disarmed
   applyTiming(cfg::DEFAULT_SLOT_COUNT, cfg::DEFAULT_TOA_MS, cfg::DEFAULT_GUARD_MS);
-  beacon.slotMapCount = 0;
+  beacon.assignCount = 0;
 
   int st = radio.begin(cfg::LORA_FREQ_MHZ, cfg::LORA_BW_KHZ, cfg::LORA_SF, cfg::LORA_CR,
                        cfg::LORA_SYNC_WORD, 17, cfg::LORA_PREAMBLE, cfg::LORA_TCXO_V);
