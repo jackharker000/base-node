@@ -1,0 +1,18 @@
+{
+  "name": "beacon",
+  "description": "Canonical beacon v2 (PACKET_FORMAT.md section 4). Byte-identical to boat-node test_beacon sampleBeacon() — this is the authoritative layout mirrored from boat-node.",
+  "hex": "0200a6bbaf970100003201030700000c0005630031318b",
+  "length": 23,
+  "crc": "0x8B31",
+  "fields": {
+    "version": 2,
+    "flags": 1,
+    "slot_count": 50,
+    "frame_epoch_ms": 1751000000000,
+    "slot_map": [
+      { "node_id": 7, "slot": 0 },
+      { "node_id": 12, "slot": 5 },
+      { "node_id": 99, "slot": 49 }
+    ]
+  }
+}

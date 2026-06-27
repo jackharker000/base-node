@@ -1,0 +1,11 @@
+{
+  "name": "serial_set_epoch",
+  "description": "Pi->ESP32 SET_EPOCH control frame (type 0x82), frame_epoch_ms=1751000000000 (SERIAL_PROTOCOL.md section 4).",
+  "hex": "a582080000a6bbaf970100006604",
+  "length": 14,
+  "frame_type": 130,
+  "payload_length": 8,
+  "fields": {
+    "frame_epoch_ms": 1751000000000
+  }
+}

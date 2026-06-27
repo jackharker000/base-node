@@ -1,0 +1,13 @@
+{
+  "name": "serial_set_timing",
+  "description": "Pi->ESP32 SET_TIMING control frame (type 0x84): slot_count=50, toa_ms=57, guard_ms=20 (SERIAL_PROTOCOL.md section 4).",
+  "hex": "a5840500323900140031e2",
+  "length": 11,
+  "frame_type": 132,
+  "payload_length": 5,
+  "fields": {
+    "slot_count": 50,
+    "toa_ms": 57,
+    "guard_ms": 20
+  }
+}
