@@ -1,0 +1,11 @@
+{
+  "name": "serial_set_armed",
+  "description": "Pi->ESP32 SET_ARMED control frame (type 0x81), armed=1 (SERIAL_PROTOCOL.md section 4).",
+  "hex": "a5810100015d08",
+  "length": 7,
+  "frame_type": 129,
+  "payload_length": 1,
+  "fields": {
+    "armed": 1
+  }
+}

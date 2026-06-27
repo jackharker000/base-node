@@ -1,0 +1,65 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# One workflow, both halves. Fails if firmware native tests, the gateway suite,
+# or the contract-parity drift check fail.
+jobs:
+  contracts-parity:
+    name: Contract vector parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Regenerate contract vectors and assert no drift
+        run: node tools/gen-vectors.mjs --check
+
+  firmware:
+    name: Firmware (ESP32) native tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware/platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install --upgrade platformio
+      - name: Run native unit tests
+        working-directory: firmware
+        run: pio test -e native -v
+      # The esp32dev image build is a heavier toolchain download; uncomment to also
+      # cross-compile the firmware image in CI.
+      # - name: Build esp32dev image
+      #   working-directory: firmware
+      #   run: pio run -e esp32dev
+
+  gateway:
+    name: Gateway (Pi) tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: gateway/package-lock.json
+      - name: Install dependencies
+        working-directory: gateway
+        run: npm ci || npm install
+      - name: Typecheck
+        working-directory: gateway
+        run: npm run typecheck
+      - name: Test
+        working-directory: gateway
+        run: npm test

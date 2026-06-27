@@ -1,0 +1,15 @@
+{
+  "name": "serial_set_slotmap",
+  "description": "Pi->ESP32 SET_SLOTMAP control frame (type 0x83) with 3 entries (SERIAL_PROTOCOL.md section 4). Entry layout matches the beacon slot map.",
+  "hex": "a5830a00032a00000700016300026cea",
+  "length": 16,
+  "frame_type": 131,
+  "payload_length": 10,
+  "fields": {
+    "slot_map": [
+      { "node_id": 42, "slot": 0 },
+      { "node_id": 7, "slot": 1 },
+      { "node_id": 99, "slot": 2 }
+    ]
+  }
+}

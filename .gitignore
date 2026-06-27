@@ -1,0 +1,32 @@
+# PlatformIO / firmware build output
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Node / gateway build output
+node_modules/
+build/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Local databases & queues (never commit runtime data)
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-journal
+data/
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
+*.local.json
+
+# Editor / OS cruft
+.DS_Store
+__MACOSX/
+*.swp
+.idea/
+.vscode/
