@@ -3,11 +3,12 @@
 // Everything in this file is compiled exclusively for the Arduino/ESP32 target and is
 // HARDWARE-UNVERIFIED in CI (no board in the loop). All testable logic lives in
 // lib/protocol/ and is covered by the native Unity tests. The radio/GPS/UART/ISR code
-// below is written against RadioLib (SX1262) and TinyGPSPlus and is intended to compile
+// below is written against RadioLib (SX1276) and TinyGPSPlus and is intended to compile
 // and link into a valid esp32dev image; bring-up is tracked in CHANGES.md.
 #if defined(ARDUINO)
 
 #include <Arduino.h>
+#include <SPI.h>
 #include <RadioLib.h>
 #include <TinyGPSPlus.h>
 
@@ -19,20 +20,35 @@
 
 using namespace srt;
 
-// --- Board pin map (adjust to your board; see docs/wiring.md) ----------------
-static constexpr int PIN_LORA_CS = 5;
-static constexpr int PIN_LORA_DIO1 = 26;
-static constexpr int PIN_LORA_RST = 27;
-static constexpr int PIN_LORA_BUSY = 25;
-static constexpr int PIN_GPS_RX = 16;  // ESP32 RX2 <- GPS TX
-static constexpr int PIN_GPS_TX = 17;  // ESP32 TX2 -> GPS RX
+// --- Board pin map: LILYGO TTGO LoRa32 (SX1276) -------------------------------
+// SX1276 LoRa radio on the TTGO's onboard SPI. No BUSY pin, no TCXO.
+static constexpr int PIN_LORA_CS = 18;    // NSS
+static constexpr int PIN_LORA_SCK = 5;    // SPI SCK
+static constexpr int PIN_LORA_MOSI = 27;  // SPI MOSI
+static constexpr int PIN_LORA_MISO = 19;  // SPI MISO
+static constexpr int PIN_LORA_RST = 23;   // TTGO LoRa32 reset
+static constexpr int PIN_LORA_DIO0 = 26;  // TX/RX-done IRQ (replaces SX1262 DIO1/BUSY)
+static constexpr int PIN_LORA_DIO1 = 33;  // secondary DIO (unused by LoRa RX/TX-done)
+// GPS moved OFF GPIO16/17 (PSRAM/flash conflict on some ESP32 modules) to safe pins.
+static constexpr int PIN_GPS_RX = 34;  // ESP32 RX2 <- GPS TX (input-only pin, OK for RX)
+static constexpr int PIN_GPS_TX = 32;  // ESP32 TX2 -> GPS RX
 static constexpr int PIN_GPS_PPS = 4;
 static constexpr int PIN_STATUS_LED = 2;
 
 // --- Hardware objects --------------------------------------------------------
-static SX1262 radio = new Module(PIN_LORA_CS, PIN_LORA_DIO1, PIN_LORA_RST, PIN_LORA_BUSY);
+// The radio is constructed lazily inside radioInstance() to avoid static-init-order
+// issues on a bare ESP32 (a namespace-scope `new Module(...)` can run before the C++
+// runtime / Arduino core is fully up and hang the board before setup()).
+static SX1276& radioInstance() {
+  static SX1276 radio = new Module(PIN_LORA_CS, PIN_LORA_DIO0, PIN_LORA_RST, PIN_LORA_DIO1);
+  return radio;
+}
 static TinyGPSPlus gps;
 static HardwareSerial& GpsSerial = Serial2;
+
+// Set true once radio.begin() succeeds; when false the radio is treated as absent and
+// all radio I/O is skipped so a missing/unresponsive SX1276 cannot block or crash us.
+static bool radioReady = false;
 
 // --- Runtime state -----------------------------------------------------------
 static volatile bool loraRxFlag = false;
@@ -161,12 +177,20 @@ static void pumpSerialControl() {
 }
 
 static void handleLoraRx() {
-  if (!loraRxFlag) return;
+  if (!radioReady || !loraRxFlag) return;
   loraRxFlag = false;
 
+  SX1276& radio = radioInstance();
   uint8_t buf[UPLINK_SIZE + 8];
+  // Mirror the boat's proven RX read (src/radio.cpp receiveBeaconWindow): read the on-air
+  // length first, validate it, then read exactly that many bytes. getPacketLength() MUST be
+  // called before readData() on SX127x. We pass the *actual* on-air length (clamped to the
+  // buffer) to BOTH readData() and decodeUplink() so a well-formed 28-byte uplink is decoded
+  // rather than rejected on a stale/over-long length (which previously bumped crc_errors with
+  // packets_rx_total stuck at 0).
   const size_t pktLen = radio.getPacketLength();
-  const int state = radio.readData(buf, pktLen < sizeof(buf) ? pktLen : sizeof(buf));
+  if (pktLen == 0 || pktLen > sizeof(buf)) { radio.startReceive(); return; }
+  const int state = radio.readData(buf, pktLen);
   radio.startReceive();
   if (state != RADIOLIB_ERR_NONE) return;
 
@@ -195,12 +219,35 @@ static void transmitBeacon() {
   const size_t n = encodeBeacon(beacon, buf, sizeof(buf));
   if (n == 0) return;
 
+  if (!radioReady) return;  // no radio present: skip TX, never block
+  SX1276& radio = radioInstance();
   radio.transmit(buf, n);  // blocking; brief, well under a slot
-  radio.startReceive();
-  lastBeaconMs = nowUtcMs();
+  radio.startReceive();    // return to RX so uplinks are still heard
+  // Stamp the TX time for HEALTH. nowUtcMs() only returns a value once PPS-locked; in
+  // bench mode (SRT_ALLOW_BEACON_WITHOUT_PPS, no PPS) it returns 0, which would leave
+  // last_beacon_ms stuck at 0 forever even though we are transmitting. Fall back to the
+  // free-running millis() clock so HEALTH reflects that beacons are going out.
+  const uint64_t utc = nowUtcMs();
+  lastBeaconMs = (utc != 0) ? utc : (uint64_t)millis();
 }
 
 static void scheduleBeacon() {
+#if defined(SRT_ALLOW_BEACON_WITHOUT_PPS)
+  // BENCH-TEST ONLY: when PPS is not locked, fall back to a free-running millis() clock
+  // so the base still emits beacons indoors with no GPS, letting us exercise the boat
+  // link. This is intentionally NOT UTC-disciplined and must NEVER ship to production —
+  // beacons carry a fabricated millis()-based epoch, not real UTC.
+  if (!ppsLocked) {
+    const uint64_t now = (uint64_t)millis();
+    if (nextBeaconMs == 0) nextBeaconMs = now + frameDurationMs(timing);
+    if (now >= nextBeaconMs) {
+      // transmitBeacon() reads nextBeaconMs for the announced epoch; harmless on bench.
+      transmitBeacon();
+      nextBeaconMs += frameDurationMs(timing);
+    }
+    return;
+  }
+#endif
   if (!ppsLocked || anchorEpochMs == 0) return;
   const uint64_t now = nowUtcMs();
   if (nextBeaconMs == 0) nextBeaconMs = nextFrameEpochMs(anchorEpochMs, timing, now);
@@ -249,7 +296,13 @@ static void disciplineClock() {
 void setup() {
   bootMs = millis();
   Serial.begin(cfg::SERIAL_BAUD);
+  delay(50);
+  Serial.println("BASE boot: setup start");
+  Serial.flush();
+
   GpsSerial.begin(9600, SERIAL_8N1, PIN_GPS_RX, PIN_GPS_TX);
+  Serial.println("BASE boot: GPS serial up");
+  Serial.flush();
 
   pinMode(PIN_STATUS_LED, OUTPUT);
   pinMode(PIN_GPS_PPS, INPUT);
@@ -260,14 +313,47 @@ void setup() {
   applyTiming(cfg::DEFAULT_SLOT_COUNT, cfg::DEFAULT_TOA_MS, cfg::DEFAULT_GUARD_MS);
   beacon.assignCount = 0;
 
+  Serial.println("BASE boot: radio init begin");
+  Serial.flush();
+  // Bring up the TTGO's SPI bus explicitly before the radio: SCK, MISO, MOSI, NSS.
+  SPI.begin(PIN_LORA_SCK, PIN_LORA_MISO, PIN_LORA_MOSI, PIN_LORA_CS);
+  SX1276& radio = radioInstance();
+  // SX1276 begin(freq, bw, sf, cr, syncWord, power, preambleLength, gain). No TCXO,
+  // no regulator/LDO arg (those were SX1262-only). gain=0 => automatic gain control.
   int st = radio.begin(cfg::LORA_FREQ_MHZ, cfg::LORA_BW_KHZ, cfg::LORA_SF, cfg::LORA_CR,
-                       cfg::LORA_SYNC_WORD, 17, cfg::LORA_PREAMBLE, cfg::LORA_TCXO_V);
+                       cfg::LORA_SYNC_WORD, 10, cfg::LORA_PREAMBLE, 0);  // 10dBm (was 17) to cut TX brownout
   if (st == RADIOLIB_ERR_NONE) {
-    radio.setDio2AsRfSwitch(true);
+    // SX1276 has no DIO2-RF-switch / TCXO / DCDC controls; nothing to configure here.
+    // Explicitly (re)commit the sync word the boats transmit on. The boat firmware calls
+    // setSyncWord() right after begin() (src/radio.cpp); the base must do the SAME so the
+    // boat->base UPLINK RX matches. Relying on begin()'s syncWord arg alone is not enough
+    // here: this base was ported from SX1262 to SX1276 and pins a different RadioLib major
+    // (6.x) than the boats (7.x), across which SX127x sync-word programming changed. Without
+    // this, the base hears RF energy (crc_errors increments) but never validates an uplink
+    // (packets_rx_total stays 0). 0x12 must be byte-identical to RadioConfig::sync_word.
+    radio.setSyncWord(cfg::LORA_SYNC_WORD);
+    radio.setCRC(true);  // explicit LoRa PHY CRC ON (must match boats, else RX silently drops)
     radio.setPacketReceivedAction(onLoraRx);
     radio.startReceive();
+    radioReady = true;
+    Serial.println("BASE boot: radio init OK");
+  } else {
+    // Tolerate an absent/unresponsive SX1276: log the fault and continue. radioReady
+    // stays false so all radio I/O is skipped; health frames still report to the Pi.
+    radioReady = false;
+    Serial.print("BASE boot: radio init FAILED, code=");
+    Serial.println(st);
+    Serial.println("BASE boot: continuing without radio");
   }
-  // If radio.begin failed, the status LED stays off and health still reports.
+  Serial.flush();
+
+#if defined(SRT_ALLOW_BEACON_WITHOUT_PPS)
+  Serial.println("BASE boot: WARNING SRT_ALLOW_BEACON_WITHOUT_PPS set (bench mode, no PPS required)");
+  Serial.flush();
+#endif
+
+  Serial.println("BASE boot: setup done");
+  Serial.flush();
 }
 
 void loop() {
